@@ -1,0 +1,4 @@
+ansible-core==2.22.1
+pytz==2026.6
+pynetbox==7.9.0
+requests==2.34.2

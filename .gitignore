@@ -1,0 +1,16 @@
+.ansible/
+.venv/
+*.retry
+*.log
+*.pyc
+__pycache__/
+collections/
+.env
+*.env
+.vault_pass*
+*vault_pass*
+.DS_Store
+
+.vault_pass*
+*vault_pass*
+.DS_Store

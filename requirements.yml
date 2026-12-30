@@ -1,0 +1,5 @@
+collections:
+  # renovate: datasource=github-tags depName=netbox-community/ansible_modules
+  - name: https://github.com/netbox-community/ansible_modules.git
+    type: git
+    version: 8b58fa01f5871c64708c6ceb11a0b22f8f08b85f # v3.24.0

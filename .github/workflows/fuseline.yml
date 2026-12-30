@@ -2,11 +2,13 @@ name: 🚀 Fuseline
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
 
 jobs:
-  security:
-    uses: loutik/.github/.github/workflows/security.yml@main
+  secrets:
+    uses: loutik/ci-workflows/.github/workflows/security.yml@v1.0.0
     secrets: inherit
+
+  lint-ansible:
+    uses: loutik/ci-workflows/.github/workflows/lint-ansible.yml@v1.0.0
