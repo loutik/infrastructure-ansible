@@ -7,8 +7,8 @@ on:
 
 jobs:
   secrets:
-    uses: loutik/ci-workflows/.github/workflows/security.yml@v1.0.0
+    uses: loutik/ci-workflows/.github/workflows/security.yml@78491060b7917d91784e10dc12e5737c30d4dfcd # v1.0.0
     secrets: inherit
 
   lint-ansible:
-    uses: loutik/ci-workflows/.github/workflows/lint-ansible.yml@v1.0.0
+    uses: loutik/ci-workflows/.github/workflows/lint-ansible.yml@78491060b7917d91784e10dc12e5737c30d4dfcd # v1.0.0
