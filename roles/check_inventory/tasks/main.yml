@@ -1,0 +1,19 @@
+---
+- name: Vérifier que l'inventaire est accessible et non vide
+  ansible.builtin.assert:
+    that:
+      - groups['all'] is defined
+      - groups['all'] | length > 0
+    fail_msg: >-
+      Aucun hôte trouvé dans l'inventaire. Vérifiez l'accès à NetBox,
+      la variable NETBOX_TOKEN et les filtres dans inventories/netbox.yml.
+    success_msg: >-
+      Inventaire accessible : {{ groups['all'] | length }} hôte(s) résolu(s).
+    quiet: true
+
+- name: Afficher le résumé des hôtes résolus
+  ansible.builtin.debug:
+    msg:
+      nombre_hotes: "{{ groups['all'] | length }}"
+      groupes: "{{ groups | dict2items | map(attribute='key') | reject('in', ['all', 'ungrouped']) | sort }}"
+      hotes: "{{ groups['all'] | sort }}"
