@@ -1,0 +1,25 @@
+---
+- name: Vérifier la présence de l'utilisateur cloud par défaut
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ base_debian_cloud_user }}"
+    fail_key: false
+
+- name: Basculer la connexion SSH sur le compte de service Ansible
+  ansible.builtin.set_fact:
+    ansible_user: "{{ base_debian_service_user }}"
+  when:
+    - not ansible_check_mode
+    - ansible_facts['getent_passwd'][base_debian_cloud_user] is not none
+    - (ansible_user | default('')) == base_debian_cloud_user
+
+- name: Réinitialiser la connexion SSH vers le compte de service
+  ansible.builtin.meta: reset_connection
+
+- name: Supprimer l'utilisateur cloud par défaut
+  ansible.builtin.user:
+    name: "{{ base_debian_cloud_user }}"
+    state: absent
+    remove: true
+    force: true
+  when: ansible_facts['getent_passwd'][base_debian_cloud_user] is not none

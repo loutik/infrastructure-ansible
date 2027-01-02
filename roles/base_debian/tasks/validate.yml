@@ -1,0 +1,45 @@
+---
+- name: Vérifier les variables du compte de service et du durcissement SSH
+  ansible.builtin.assert:
+    that:
+      - base_debian_service_user | length > 0
+      - base_debian_service_group | length > 0
+      - base_debian_ssh_pub_key | length > 0
+      - base_debian_ssh_permit_root_login in ['no', 'prohibit-password', 'yes']
+    fail_msg: >-
+      Les variables 'base_debian_service_user', 'base_debian_service_group' et
+      'base_debian_ssh_pub_key' doivent être renseignées (Semaphore UI ou
+      inventories/group_vars/all.yml) avant d'appliquer le durcissement SSH.
+    quiet: true
+  tags:
+    - ansible_user
+    - ssh
+
+- name: Vérifier les variables du certificat racine Loutik
+  ansible.builtin.assert:
+    that:
+      - base_debian_step_fqdn | length > 0
+      - base_debian_root_ca_checksum | length > 0
+      - base_debian_root_ca_dest is match('^/usr/local/share/ca-certificates/.*\.crt$')
+    fail_msg: >-
+      Les variables 'base_debian_step_fqdn' et 'base_debian_root_ca_checksum'
+      sont requises et 'base_debian_root_ca_dest' doit pointer vers un fichier
+      '.crt' dans /usr/local/share/ca-certificates/.
+    quiet: true
+  when: base_debian_install_root_ca | bool
+  tags:
+    - root_ca
+
+- name: Vérifier la cohérence de la suppression de l'utilisateur cloud
+  ansible.builtin.assert:
+    that:
+      - base_debian_cloud_user | length > 0
+      - base_debian_cloud_user != base_debian_service_user
+      - base_debian_cloud_user != 'root'
+    fail_msg: >-
+      'base_debian_cloud_user' doit être défini et différent de 'root' et de
+      'base_debian_service_user'.
+    quiet: true
+  when: base_debian_remove_cloud_user | bool
+  tags:
+    - cloud_cleanup

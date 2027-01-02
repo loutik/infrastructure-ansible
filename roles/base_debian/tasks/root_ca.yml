@@ -1,0 +1,14 @@
+---
+# validate_certs est volontairement à false : l'hôte ne fait pas encore confiance
+# au Root CA Step CA lors du bootstrap ; l'intégrité est garantie par le checksum SHA-256.
+- name: Télécharger et installer le certificat racine interne Loutik
+  ansible.builtin.get_url:
+    url: "https://{{ base_debian_step_fqdn }}/roots.pem"
+    dest: "{{ base_debian_root_ca_dest }}"
+    checksum: "{{ base_debian_root_ca_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate_certs: false
+  notify: update_ca_certificates
+  when: base_debian_install_root_ca | bool

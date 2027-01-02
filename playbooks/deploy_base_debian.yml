@@ -1,0 +1,6 @@
+---
+- name: Déploiement du socle système Debian
+  hosts: platforms_debian13
+  become: true
+  roles:
+    - role: base_debian

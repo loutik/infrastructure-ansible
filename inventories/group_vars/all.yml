@@ -1,0 +1,5 @@
+---
+# Surcharges publiques propres à l'infrastructure Loutik (valeurs par défaut dans roles/*/defaults/main.yml)
+base_debian_step_fqdn: "ca.infra.loutik.fr"
+base_debian_root_ca_checksum: "sha256:ff1989b1787becfe615ee38cc7dd9d0336bb953d70402a960c434c319791e305"
+base_debian_ssh_pub_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAvPqrU3M0CQZ3WGf1REh7hZlg9FSU+lQueaCCIKoOj8"

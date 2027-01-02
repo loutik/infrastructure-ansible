@@ -1,5 +1,5 @@
 ---
-- name: Recette Semaphore - Vérifier l'accès à l'inventaire
+- name: Vérification Semaphore - Contrôler l'accès à l'inventaire NetBox
   hosts: localhost
   connection: local
   gather_facts: false
@@ -8,7 +8,7 @@
       tags:
         - inventory
 
-- name: Recette Semaphore - Tester l'accès aux machines de l'inventaire
+- name: Vérification Semaphore - Tester la connectivité SSH des hôtes
   hosts: all
   gather_facts: false
   roles:
