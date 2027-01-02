@@ -16,6 +16,8 @@ L’organisation du dépôt suit la logique suivante :
 
 ```text
 infrastructure-ansible/
+├── .agents/
+│   └── skills/                   # Skills réutilisables pour les assistants IA
 ├── .github/
 │   ├── workflows/
 │   │   └── fuseline.yml          # Pipeline CI (détection de secrets et lint Ansible)
@@ -27,6 +29,7 @@ infrastructure-ansible/
 ├── roles/                        # Rôles Ansible réutilisables
 ├── .ansible-lint                 # Configuration ansible-lint (profil production)
 ├── .gitignore                    # Fichiers et dossiers exclus du suivi Git
+├── AGENTS.md                     # Consignes et conventions projet pour les agents IA
 ├── ansible.cfg                   # Configuration locale d’Ansible
 ├── LICENSE.md                    # Licence du projet (CC BY-SA 4.0)
 ├── README.md                     # Documentation du dépôt
@@ -35,11 +38,13 @@ infrastructure-ansible/
 └── requirements.yml              # Collections Ansible épinglées par commit SHA
 ```
 
+- **`.agents/`** : Contient les skills réutilisables (`skills/<nom>/SKILL.md`) guidant les assistants IA sur les procédures récurrentes du dépôt (ex. création d’un nouveau rôle).
 - **`.github/`** : Contient le modèle de Pull Request, la configuration Renovate (avec gestionnaire personnalisé pour `requirements.yml`) et le workflow CI `fuseline.yml` assurant la détection de secrets et le linting Ansible.
 - **`inventories/netbox.yml`** : Source d’inventaire dynamique basée sur le plugin `netbox.netbox.nb_inventory`. Filtre les hôtes actifs portant le tag `ansible`, les regroupe par `device_roles`, `platforms` et `tags`, et crée les groupes `type_ct` (`-ct-`) et `type_vm` (`-vm-`).
 - **`playbooks/`** : Playbooks Ansible décrivant les opérations de configuration et de maintenance à appliquer sur l’infrastructure.
 - **`roles/`** : Rôles Ansible modulaires et réutilisables appelés par les playbooks.
-- **`.ansible-lint`** : Règles de linting en profil `production`, excluant `.venv/`, `.ansible/` et `.github/`.
+- **`.ansible-lint`** : Règles de linting en profil `production`, excluant `.venv/`, `.ansible/`, `.github/` et `.agents/`.
+- **`AGENTS.md`** : Source de vérité des conventions Ansible, règles d’architecture et garde-fous pour les assistants IA.
 - **`ansible.cfg`** : Configuration locale d’Ansible (inventaire par défaut, chemins locaux des rôles et collections, affichage YAML, multiplexage SSH, vérification des clés hôtes).
 - **`requirements.txt`** : Dépendances Python verrouillées nécessaires à l’exécution (`ansible-core`, `pynetbox`, `requests`, `pytz`).
 - **`requirements-dev.txt`** : Dépendances complémentaires pour le développement local (inclut `requirements.txt` et `ansible-lint`).
