@@ -33,6 +33,11 @@
     - root_ca
 
 - name: Supprimer l'utilisateur cloud par défaut
-  ansible.builtin.import_tasks: cloud_cleanup.yml
+  ansible.builtin.include_tasks:
+    file: cloud_cleanup.yml
+    apply:
+      tags:
+        - cloud_cleanup
+  when: base_debian_remove_cloud_user | bool
   tags:
     - cloud_cleanup
