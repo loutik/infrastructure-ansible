@@ -9,8 +9,8 @@ base_debian_manage_motd: true
 base_debian_remove_cloud_user: false
 
 # Compte de service Ansible
-base_debian_service_user: "ansible"
-base_debian_service_group: "ansible"
+base_debian_service_user: "svc-ansible"
+base_debian_service_group: "svc-ansible"
 base_debian_ssh_pub_key: ""
 
 # Durcissement SSH
@@ -29,7 +29,6 @@ base_debian_ntp_servers_fallback:
 
 # Paquets système de base
 base_debian_common_packages:
-  - acl
   - ca-certificates
   - curl
   - htop
