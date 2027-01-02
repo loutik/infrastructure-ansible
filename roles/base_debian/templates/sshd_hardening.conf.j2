@@ -1,10 +1,9 @@
 # ---
-# ⚠️ Fichier géré dynamiquement par Ansible
+# ⚠️ Fichier géré dynamiquement par Ansible.
 # ⚠️ Toute modification manuelle sera écrasée.
 # ---
 
-{% if 'pve' in group_names %}
-PermitRootLogin prohibit-password
-{% else %}
-PermitRootLogin no
-{% endif %}
+PermitRootLogin {{ base_debian_ssh_permit_root_login }}
+PubkeyAuthentication {{ 'yes' if base_debian_ssh_pubkey_authentication | bool else 'no' }}
+PasswordAuthentication {{ 'yes' if base_debian_ssh_password_authentication | bool else 'no' }}
+KbdInteractiveAuthentication {{ 'yes' if base_debian_ssh_password_authentication | bool else 'no' }}

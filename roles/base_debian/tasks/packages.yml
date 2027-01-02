@@ -1,0 +1,26 @@
+---
+- name: Installer les paquets système essentiels
+  ansible.builtin.apt:
+    name: "{{ base_debian_common_packages + base_debian_extra_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Installer et activer qemu-guest-agent sur les VMs KVM
+  when:
+    - base_debian_install_qemu_agent | bool
+    - ansible_facts['virtualization_type'] | default('') == 'kvm'
+    - ansible_facts['virtualization_role'] | default('') == 'guest'
+  tags:
+    - qemu
+  block:
+    - name: Installer le paquet qemu-guest-agent
+      ansible.builtin.apt:
+        name: qemu-guest-agent
+        state: present
+
+    - name: Démarrer et activer le service qemu-guest-agent
+      ansible.builtin.service:
+        name: qemu-guest-agent
+        state: started
+        enabled: true

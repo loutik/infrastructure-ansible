@@ -1,0 +1,37 @@
+---
+- name: Définir le hostname selon l'inventaire NetBox
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+  when:
+    - base_debian_manage_hostname | bool
+    - ansible_facts['virtualization_type'] | default('') != 'lxc'
+  tags:
+    - hostname
+
+- name: Définir Vim comme éditeur par défaut du système
+  community.general.alternatives:
+    name: editor
+    path: /usr/bin/vim.basic
+  tags:
+    - vim
+
+- name: Configurer le MOTD dynamique
+  when: base_debian_manage_motd | bool
+  tags:
+    - motd
+  block:
+    - name: Désactiver le MOTD statique par défaut
+      ansible.builtin.copy:
+        content: ""
+        dest: /etc/motd
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Déployer le script MOTD dynamique
+      ansible.builtin.template:
+        src: motd.j2
+        dest: /etc/update-motd.d/99-custom
+        owner: root
+        group: root
+        mode: "0755"

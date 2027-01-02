@@ -1,9 +1,9 @@
 ---
-- name: Redémarrer le service SSH
+- name: Recharger le service SSH
   ansible.builtin.service:
     name: ssh
-    state: restarted
-  listen: restart_ssh
+    state: reloaded
+  listen: reload_ssh
 
 - name: Redémarrer le service Chrony
   ansible.builtin.service:

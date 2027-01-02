@@ -1,8 +1,0 @@
----
-# Surcharges pour les conteneurs LXC Proxmox (groupe dynamique NetBox 'type_ct')
-# L'horloge, le fuseau horaire et le hostname sont gérés par l'hôte PVE.
-
-base_debian_manage_ntp: false
-base_debian_manage_timezone: false
-base_debian_manage_hostname: false
-base_debian_install_qemu_agent: false

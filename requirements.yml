@@ -3,3 +3,13 @@ collections:
   - name: https://github.com/netbox-community/ansible_modules.git
     type: git
     version: 8b58fa01f5871c64708c6ceb11a0b22f8f08b85f # v3.24.0
+
+  # renovate: datasource=github-tags depName=ansible-collections/ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c # 2.2.2
+
+  # renovate: datasource=github-tags depName=ansible-collections/community.general
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: cc761228a823927e5e9e85a6d8b0683aa0269ddd # 14.1.0
