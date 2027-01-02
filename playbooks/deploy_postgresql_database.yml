@@ -1,0 +1,6 @@
+---
+- name: Déploiement des bases et utilisateurs PostgreSQL
+  hosts: tags_postgresql
+  become: true
+  roles:
+    - role: postgresql_database

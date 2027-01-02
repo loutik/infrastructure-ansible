@@ -1,0 +1,28 @@
+---
+# Paquets requis sur la VM cible pour community.postgresql et become_user: postgres
+postgresql_database_packages:
+  - python3-psycopg2
+  - acl
+
+# Limite de connexions simultanées par défaut pour les comptes applicatifs
+postgresql_database_default_conn_limit: 20
+
+# Liste des bases et comptes applicatifs à provisionner :
+#   - name: "netbox"
+#     admin_role: "grp_netbox_admin"
+#     app_user: "svc_netbox"
+#     conn_limit: 20  # optionnel (défaut : postgresql_database_default_conn_limit)
+postgresql_database_apps: []
+
+# Liste des comptes humains nominatifs et de leurs groupes d'administration :
+#   - name: "lmedo"
+#     member_of:
+#       - "grp_netbox_admin"
+postgresql_database_users_roles: []
+
+# Compte de monitoring (Prometheus postgres_exporter), désactivé si vide
+postgresql_database_exporter_user: ""
+
+# Secrets plats injectés par Semaphore UI (Variable Group > Secrets, type Variable) :
+# Une variable scalaire par compte humain, applicatif et monitoring :
+#   vault_postgresql_database_pwd_<nom_utilisateur>: "<mot_de_passe>"

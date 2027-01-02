@@ -1,0 +1,217 @@
+---
+# Validation des prérequis (secrets Semaphore UI)
+- name: Vérifier la déclaration des variables secrètes de mots de passe PostgreSQL
+  ansible.builtin.assert:
+    that:
+      - ('vault_postgresql_database_pwd_' ~ item) in vars
+    fail_msg: >-
+      Variable secrète 'vault_postgresql_database_pwd_{{ item }}' absente
+      dans Semaphore UI (Variable Group > Secrets, type Variable).
+    quiet: true
+  loop: >-
+    {{
+      (postgresql_database_users_roles | map(attribute='name') | list)
+      + (postgresql_database_apps | map(attribute='app_user') | list)
+      + ([postgresql_database_exporter_user] if (postgresql_database_exporter_user | length > 0) else [])
+    }}
+  tags:
+    - db_manage
+    - validate
+
+- name: Vérifier que les mots de passe PostgreSQL ne sont pas vides
+  ansible.builtin.assert:
+    that:
+      - vars['vault_postgresql_database_pwd_' ~ item] is defined
+      - vars['vault_postgresql_database_pwd_' ~ item] is not none
+      - (vars['vault_postgresql_database_pwd_' ~ item] | string | length) > 0
+    fail_msg: "Un mot de passe PostgreSQL configuré dans Semaphore UI est vide."
+    quiet: true
+  loop: >-
+    {{
+      (postgresql_database_users_roles | map(attribute='name') | list)
+      + (postgresql_database_apps | map(attribute='app_user') | list)
+      + ([postgresql_database_exporter_user] if (postgresql_database_exporter_user | length > 0) else [])
+    }}
+  no_log: true
+  tags:
+    - db_manage
+    - validate
+
+# Dépendances système sur la VM cible
+- name: Installer les dépendances système PostgreSQL (python3-psycopg2 et acl)
+  ansible.builtin.apt:
+    name: "{{ postgresql_database_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  tags:
+    - db_manage
+    - pg_prereqs
+
+# Groupes et comptes humains (RBAC)
+- name: Créer les groupes administrateurs par base (NOLOGIN)
+  community.postgresql.postgresql_user:
+    name: "{{ item.admin_role }}"
+    role_attr_flags: NOLOGIN
+    state: present
+  loop: "{{ postgresql_database_apps }}"
+  loop_control:
+    label: "{{ item.admin_role }}"
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_rbac
+
+- name: Créer les comptes humains nominatifs (LOGIN)
+  community.postgresql.postgresql_user:
+    name: "{{ item.name }}"
+    password: "{{ lookup('vars', 'vault_postgresql_database_pwd_' ~ item.name) }}"
+    role_attr_flags: LOGIN
+    state: present
+  loop: "{{ postgresql_database_users_roles }}"
+  no_log: true
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_rbac
+
+- name: Attribuer les groupes d'administration aux comptes humains
+  community.postgresql.postgresql_membership:
+    group: "{{ item.1 }}"
+    target_roles: "{{ item.0.name }}"
+    state: present
+  loop: "{{ postgresql_database_users_roles | subelements('member_of') }}"
+  loop_control:
+    label: "{{ item.0.name }} -> {{ item.1 }}"
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_rbac
+
+# Bases et comptes applicatifs (ordre zéro coupure)
+- name: Créer les bases de données avec le groupe administrateur comme propriétaire
+  community.postgresql.postgresql_db:
+    name: "{{ item.name }}"
+    owner: "{{ item.admin_role }}"
+    state: present
+  loop: "{{ postgresql_database_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_provision
+
+- name: Créer les comptes applicatifs avec limite de connexions
+  community.postgresql.postgresql_user:
+    name: "{{ item.app_user }}"
+    password: "{{ lookup('vars', 'vault_postgresql_database_pwd_' ~ item.app_user) }}"
+    role_attr_flags: LOGIN
+    conn_limit: "{{ item.conn_limit | default(postgresql_database_default_conn_limit) | int }}"
+    state: present
+  loop: "{{ postgresql_database_apps }}"
+  no_log: true
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_app
+
+- name: Accorder les droits CONNECT et CREATE sur les bases aux comptes applicatifs
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.name }}"
+    privs: CONNECT,CREATE
+    type: database
+    roles: "{{ item.app_user }}"
+    state: present
+  loop: "{{ postgresql_database_apps }}"
+  loop_control:
+    label: "{{ item.app_user }} -> {{ item.name }}"
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_app
+
+- name: Révoquer les droits PUBLIC sur les bases de données
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.name }}"
+    privs: ALL
+    type: database
+    roles: PUBLIC
+    state: absent
+  loop: "{{ postgresql_database_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_security
+
+- name: Configurer les privilèges par défaut sur les futures tables et séquences
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.name }}"
+    privs: ALL
+    type: default_privs
+    objs: TABLES,SEQUENCES
+    roles: "{{ item.admin_role }}"
+    target_roles: "{{ item.app_user }}"
+    state: present
+  loop: "{{ postgresql_database_apps }}"
+  loop_control:
+    label: "{{ item.name }} ({{ item.app_user }} -> {{ item.admin_role }})"
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_app
+
+- name: Autoriser les comptes applicatifs à créer des objets dans le schéma public
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.name }}"
+    privs: USAGE,CREATE
+    type: schema
+    objs: public
+    roles: "{{ item.app_user }}"
+    state: present
+  loop: "{{ postgresql_database_apps }}"
+  loop_control:
+    label: "{{ item.app_user }} -> {{ item.name }}.public"
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_app
+
+# Compte de monitoring (Exporter)
+- name: Créer l'utilisateur de monitoring PostgreSQL (Exporter)
+  community.postgresql.postgresql_user:
+    name: "{{ postgresql_database_exporter_user }}"
+    password: "{{ lookup('vars', 'vault_postgresql_database_pwd_' ~ postgresql_database_exporter_user) }}"
+    role_attr_flags: LOGIN
+    state: present
+  when: postgresql_database_exporter_user | length > 0
+  no_log: true
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_monitoring
+
+- name: Attribuer le rôle système pg_monitor à l'utilisateur de monitoring
+  community.postgresql.postgresql_membership:
+    group: pg_monitor
+    target_roles: "{{ postgresql_database_exporter_user }}"
+    state: present
+  when: postgresql_database_exporter_user | length > 0
+  become: true
+  become_user: postgres
+  tags:
+    - db_manage
+    - pg_monitoring
