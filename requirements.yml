@@ -13,3 +13,8 @@ collections:
   - name: https://github.com/ansible-collections/community.general.git
     type: git
     version: cc761228a823927e5e9e85a6d8b0683aa0269ddd # 14.1.0
+
+  # renovate: datasource=github-tags depName=ansible-collections/community.postgresql
+  - name: https://github.com/ansible-collections/community.postgresql.git
+    type: git
+    version: b71ac53bb95a8d04686c103b02be80b358e6fd9b # 5.1.5
