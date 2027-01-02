@@ -1,0 +1,16 @@
+---
+plugin: netbox.netbox.nb_inventory
+api_endpoint: https://ipam.infra.loutik.fr
+token: "{{ lookup('env', 'NETBOX_TOKEN') }}"
+validate_certs: true
+group_by:
+  - device_roles
+  - platforms
+  - tags
+query_filters:
+  - status: active
+  - tag: ansible
+  - tag: dev
+groups:
+  type_ct: "'-ct-' in inventory_hostname"
+  type_vm: "'-vm-' in inventory_hostname"
