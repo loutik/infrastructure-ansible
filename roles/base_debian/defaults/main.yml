@@ -1,0 +1,37 @@
+---
+# Feature flags (surchargeables dans inventories/group_vars/)
+base_debian_manage_ntp: true
+base_debian_manage_timezone: true
+base_debian_manage_hostname: true
+base_debian_install_qemu_agent: true
+base_debian_remove_cloud_user: false
+base_debian_install_root_ca: true
+
+# Fuseau horaire et NTP (Chrony)
+base_debian_timezone: "Europe/Paris"
+base_debian_ntp_servers_primary:
+  - 0.fr.pool.ntp.org
+  - 1.fr.pool.ntp.org
+base_debian_ntp_servers_fallback:
+  - 2.fr.pool.ntp.org
+  - 3.fr.pool.ntp.org
+
+# Paquets système de base
+base_debian_common_packages:
+  - locales-all
+  - curl
+  - wget
+  - vim
+  - htop
+  - sudo
+  - python3
+  - acl
+  - python3-pexpect
+
+# Utilisateur cloud par défaut à supprimer si base_debian_remove_cloud_user est true
+base_debian_cloud_user: "debian"
+
+# Certificat racine interne
+base_debian_step_fqdn: ""
+base_debian_root_ca_dest: "/usr/local/share/ca-certificates/loutik-root-ca.crt"
+base_debian_root_ca_checksum: ""

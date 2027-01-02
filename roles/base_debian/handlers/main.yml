@@ -1,0 +1,18 @@
+---
+- name: Redémarrer le service SSH
+  ansible.builtin.service:
+    name: ssh
+    state: restarted
+  listen: restart_ssh
+
+- name: Redémarrer le service Chrony
+  ansible.builtin.service:
+    name: chrony
+    state: restarted
+  listen: restart_chrony
+
+- name: Mettre à jour le magasin de certificats CA
+  ansible.builtin.command:
+    cmd: update-ca-certificates
+  changed_when: true
+  listen: update_ca_certificates

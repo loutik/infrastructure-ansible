@@ -1,0 +1,20 @@
+---
+# Variables globales du socle Debian (role: base_debian)
+# Les valeurs par défaut génériques vivent dans roles/base_debian/defaults/main.yml.
+# Surcharger ici uniquement les paramètres propres à l'infrastructure Loutik.
+
+base_debian_timezone: "Europe/Paris"
+
+# Serveurs NTP internes / pool France
+base_debian_ntp_servers_primary:
+  - 0.fr.pool.ntp.org
+  - 1.fr.pool.ntp.org
+base_debian_ntp_servers_fallback:
+  - 2.fr.pool.ntp.org
+  - 3.fr.pool.ntp.org
+
+# Certificat racine interne Loutik (Step CA)
+base_debian_install_root_ca: true
+base_debian_step_fqdn: "ca.infra.loutik.fr"
+base_debian_root_ca_dest: "/usr/local/share/ca-certificates/root-ca-loutik.crt"
+base_debian_root_ca_checksum: "sha256:ff1989b1787becfe615ee38cc7dd9d0336bb953d70402a960c434c319791e305"

@@ -1,0 +1,10 @@
+# ---
+# ⚠️ Fichier géré dynamiquement par Ansible
+# ⚠️ Toute modification manuelle sera écrasée.
+# ---
+
+{% if 'pve' in group_names %}
+PermitRootLogin prohibit-password
+{% else %}
+PermitRootLogin no
+{% endif %}

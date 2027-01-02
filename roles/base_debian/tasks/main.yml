@@ -1,0 +1,280 @@
+---
+# ---
+# VALIDATION DES PRÉREQUIS
+# ---
+
+- name: Vérifier que la clé SSH publique du compte de service est définie
+  ansible.builtin.assert:
+    that:
+      - base_debian_ssh_pub_key | length > 0
+    fail_msg: >-
+      La variable 'base_debian_ssh_pub_key' doit être renseignée dans inventories/group_vars/all.yml
+      avant de déployer le durcissement SSH (risque de perte d'accès).
+    quiet: true
+  tags:
+    - always
+
+- name: Vérifier les variables du certificat racine Loutik
+  ansible.builtin.assert:
+    that:
+      - base_debian_step_fqdn | length > 0
+      - base_debian_root_ca_checksum | length > 0
+      - base_debian_root_ca_dest is match('.*\.crt$')
+    fail_msg: >-
+      Les variables 'base_debian_step_fqdn' et 'base_debian_root_ca_checksum' sont requises
+      et 'base_debian_root_ca_dest' doit se terminer par '.crt' pour update-ca-certificates.
+    quiet: true
+  when: base_debian_install_root_ca | bool
+  tags:
+    - root_ca
+
+# ---
+# PAQUETS ESSENTIELS
+# ---
+
+- name: Installer les paquets essentiels
+  ansible.builtin.apt:
+    name: "{{ base_debian_common_packages + base_debian_extra_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  tags:
+    - packages
+    - essential_packages
+
+- name: Installer l'agent QEMU sur les VMs KVM
+  ansible.builtin.apt:
+    name: qemu-guest-agent
+    state: present
+  when:
+    - base_debian_install_qemu_agent | bool
+    - ansible_facts['virtualization_type'] | default('') == 'kvm'
+    - ansible_facts['virtualization_role'] | default('') == 'guest'
+  tags:
+    - qemu
+    - essential_packages
+
+- name: Démarrer et activer le service qemu-guest-agent
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+    enabled: true
+  when:
+    - base_debian_install_qemu_agent | bool
+    - ansible_facts['virtualization_type'] | default('') == 'kvm'
+    - ansible_facts['virtualization_role'] | default('') == 'guest'
+  tags:
+    - qemu
+    - essential_packages
+
+# ---
+# NTP & FUSEAU HORAIRE (Chrony)
+# ---
+
+- name: Installer Chrony
+  ansible.builtin.apt:
+    name: chrony
+    state: present
+  when:
+    - base_debian_manage_ntp | bool
+    - ansible_facts['virtualization_type'] | default('') != 'lxc'
+  tags:
+    - ntp
+
+- name: Configurer Chrony
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart_chrony
+  when:
+    - base_debian_manage_ntp | bool
+    - ansible_facts['virtualization_type'] | default('') != 'lxc'
+  tags:
+    - ntp
+
+- name: Démarrer et activer le service Chrony
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+  when:
+    - base_debian_manage_ntp | bool
+    - ansible_facts['virtualization_type'] | default('') != 'lxc'
+  tags:
+    - ntp
+    - ntp_service
+
+- name: Définir le fuseau horaire
+  community.general.timezone:
+    name: "{{ base_debian_timezone }}"
+  when:
+    - base_debian_manage_timezone | bool
+    - ansible_facts['virtualization_type'] | default('') != 'lxc'
+  tags:
+    - timezone
+
+# ---
+# COMPTE DE SERVICE ANSIBLE (créé AVANT le durcissement SSH)
+# ---
+
+- name: Créer le groupe du compte de service Ansible
+  ansible.builtin.group:
+    name: "{{ base_debian_service_group }}"
+    state: present
+  tags:
+    - ansible_user
+
+- name: Créer l'utilisateur du compte de service Ansible
+  ansible.builtin.user:
+    name: "{{ base_debian_service_user }}"
+    group: "{{ base_debian_service_group }}"
+    shell: /bin/bash
+    password: '!'
+    create_home: true
+    state: present
+  tags:
+    - ansible_user
+
+- name: Configurer sudo en NOPASSWD pour le compte de service Ansible
+  ansible.builtin.copy:
+    content: "{{ base_debian_service_user }} ALL=(ALL) NOPASSWD: ALL\n"
+    dest: "/etc/sudoers.d/{{ base_debian_service_user }}"
+    owner: root
+    group: root
+    mode: '0440'
+    validate: /usr/sbin/visudo -csf %s
+  tags:
+    - ansible_user
+
+- name: Injecter la clé SSH publique pour le compte de service Ansible
+  ansible.posix.authorized_key:
+    user: "{{ base_debian_service_user }}"
+    state: present
+    key: "{{ base_debian_ssh_pub_key }}"
+  tags:
+    - ansible_user
+
+# ---
+# DURCISSEMENT SSH
+# ---
+
+- name: S'assurer que le répertoire /etc/ssh/sshd_config.d existe
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  tags:
+    - ssh
+
+- name: S'assurer que la directive Include sshd_config.d est présente
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?\s*Include\s+/etc/ssh/sshd_config\.d/\*\.conf'
+    line: 'Include /etc/ssh/sshd_config.d/*.conf'
+    insertbefore: BOF
+    validate: '/usr/sbin/sshd -t -f %s'
+  notify: restart_ssh
+  tags:
+    - ssh
+
+- name: Déployer la configuration de durcissement SSH
+  ansible.builtin.template:
+    src: sshd_hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-security-hardening.conf
+    owner: root
+    group: root
+    mode: '0600'
+    validate: '/usr/sbin/sshd -t -f %s'
+  notify: restart_ssh
+  tags:
+    - ssh
+
+# ---
+# VIM & MOTD
+# ---
+
+- name: Définir Vim comme éditeur par défaut du système
+  community.general.alternatives:
+    name: editor
+    path: /usr/bin/vim.basic
+  tags:
+    - vim
+
+- name: Désactiver le MOTD statique par défaut
+  ansible.builtin.copy:
+    content: ""
+    dest: /etc/motd
+    owner: root
+    group: root
+    mode: '0644'
+  tags:
+    - motd
+
+- name: Déployer le script MOTD dynamique
+  ansible.builtin.template:
+    src: motd.j2
+    dest: /etc/update-motd.d/99-custom
+    owner: root
+    group: root
+    mode: '0755'
+  tags:
+    - motd
+
+# ---
+# NOM MACHINE
+# ---
+
+- name: Définir le hostname selon l'inventaire
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+  when:
+    - base_debian_manage_hostname | bool
+    - ansible_facts['virtualization_type'] | default('') != 'lxc'
+  tags:
+    - hostname
+
+# ---
+# MACHINE CLOUD (suppression de l'utilisateur par défaut)
+# ---
+
+- name: Basculer sur le compte de service et supprimer l'utilisateur cloud par défaut
+  when: base_debian_remove_cloud_user | bool
+  tags:
+    - cloud_cleanup
+  block:
+    - name: Basculer la connexion SSH sur le compte de service Ansible
+      ansible.builtin.set_fact:
+        ansible_user: "{{ base_debian_service_user }}"
+
+    - name: Forcer la fermeture et la reconnexion SSH
+      ansible.builtin.meta: reset_connection
+
+    - name: Supprimer l'utilisateur par défaut du fournisseur Cloud
+      ansible.builtin.user:
+        name: "{{ base_debian_cloud_user }}"
+        state: absent
+        remove: true
+        force: true
+
+# ---
+# CERTIFICAT RACINE LOUTIK
+# ---
+
+- name: Télécharger et installer le certificat racine Loutik
+  ansible.builtin.get_url:
+    url: "https://{{ base_debian_step_fqdn }}/roots.pem"
+    dest: "{{ base_debian_root_ca_dest }}"
+    checksum: "{{ base_debian_root_ca_checksum }}"
+    owner: root
+    group: root
+    mode: '0644'
+    validate_certs: false
+  notify: update_ca_certificates
+  when: base_debian_install_root_ca | bool
+  tags:
+    - root_ca

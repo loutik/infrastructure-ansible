@@ -1,0 +1,34 @@
+# ---
+# ⚠️ Fichier géré dynamiquement par Ansible
+# ⚠️ Toute modification manuelle sera écrasée.
+# ---
+
+# Serveurs NTP Primaires
+{% for server in base_debian_ntp_servers_primary %}
+server {{ server }} iburst
+{% endfor %}
+
+# Serveurs NTP de secours (Fallback)
+{% for server in base_debian_ntp_servers_fallback %}
+server {{ server }} iburst
+{% endfor %}
+
+# --- Configuration système ---
+
+# Sauvegarde du taux de dérive
+driftfile /var/lib/chrony/chrony.drift
+
+# Autorise un saut dans le temps sur les 3 premières mises à jour si l'écart est > 1 sec
+makestep 1 3
+
+# Synchronise l'horloge matérielle (RTC) du serveur
+rtcsync
+
+# Fichier pour les clés d'authentification (standard Debian)
+keyfile /etc/chrony/chrony.keys
+
+# Dossier des logs
+logdir /var/log/chrony
+
+# Fichier de zone pour la gestion des sauts de seconde (leap seconds)
+leapsectz right/UTC
